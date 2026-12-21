@@ -1202,23 +1202,29 @@ async function renderSidebar() {
         </div>
       </div>`;
 
-  for (const folder of noteFolders) {
+  // Note folders can hold subfolders (folder.parent_id); render them as a tree.
+  const noteFolderIds = new Set(noteFolders.map(f => f.id));
+  const renderNoteFolder = (folder, depth) => {
     const isOpen = folderCollapseState[folder.id] === true;
     const folderItems = notes.filter(n => n.folder_id === folder.id);
+    const subFolders = noteFolders.filter(f => f.parent_id === folder.id);
+    const indent = depth * 14;
     html += `<div class="sidebar-folder${isOpen?' open':''}" data-drop-folder="${folder.id}" data-drop-type="note"
+      style="padding-left:${10 + indent}px;"
       onclick="toggleFolder(${folder.id})" oncontextmenu="event.preventDefault();showFolderMenu(event,${folder.id})"
       ondragover="sidebarDragOver(event)" ondragleave="sidebarDragLeave(event)" ondrop="sidebarDrop(event)">
       <span class="folder-chevron">›</span>
-      <span class="folder-name">${folder.name}</span>
+      <span class="folder-name"${depth > 0 ? ' style="text-transform:none;font-size:13px;letter-spacing:0;"' : ''}>${folder.name}</span>
       <button class="sidebar-section-add-btn folder-add-btn" onclick="event.stopPropagation();createNewNoteInFolder(${folder.id})" title="Add note">+</button>
     </div>`;
     if (isOpen) {
+      for (const sub of subFolders) renderNoteFolder(sub, depth + 1);
       html += `<div class="sidebar-folder-items" data-folder-items="${folder.id}" data-drop-type="note"
         ondragover="sidebarDragOver(event)" ondragleave="sidebarDragLeave(event)" ondrop="sidebarDrop(event)">`;
       for (const note of folderItems) {
         const isActive = currentView === 'tasks-edit-'+note.id;
         html += `<div class="sidebar-task-item sidebar-draggable${isActive?' active':''}" draggable="true" data-drag-type="note" data-drag-id="${note.id}"
-          ondragstart="sidebarDragStart(event)" onclick="switchView('tasks-edit-${note.id}')">
+          ondragstart="sidebarDragStart(event)" onclick="switchView('tasks-edit-${note.id}')" style="padding-left:${34 + indent}px;">
           <span style="color:var(--text4);font-size:11px;flex-shrink:0;">⏤</span>
           <span class="task-text">${note.title || 'Untitled'}</span>
           <span class="task-delete" onclick="event.stopPropagation();deleteNote(${note.id})" title="Delete">×</span>
@@ -1226,6 +1232,9 @@ async function renderSidebar() {
       }
       html += `</div>`;
     }
+  };
+  for (const folder of noteFolders) {
+    if (!folder.parent_id || !noteFolderIds.has(folder.parent_id)) renderNoteFolder(folder, 0);
   }
 
   // Unfiled notes
@@ -1441,7 +1450,9 @@ function showFolderMenu(e, folderId) {
   menu.style.cssText = `position:fixed;left:${e.clientX}px;top:${e.clientY}px;z-index:100;
     background:var(--surface2);border:1px solid var(--border2);border-radius:8px;
     padding:4px;min-width:120px;box-shadow:0 8px 24px rgba(0,0,0,0.08);`;
+  const menuFolder = foldersCache.find(f => f.id === folderId);
   menu.innerHTML = `
+    ${menuFolder && menuFolder.type === 'note' ? `<div class="dropdown-item" onclick="addSubfolder(${folderId})">New subfolder</div>` : ''}
     <div class="dropdown-item" onclick="renameFolder(${folderId})">Rename</div>
     <div class="dropdown-item danger" onclick="deleteFolderConfirm(${folderId})">Delete</div>
   `;
@@ -1451,6 +1462,19 @@ function showFolderMenu(e, folderId) {
       if (!menu.contains(ev.target)) { menu.remove(); document.removeEventListener('mousedown', handler); }
     });
   }, 0);
+}
+
+async function addSubfolder(parentId) {
+  document.querySelectorAll('.folder-context-menu').forEach(el => el.remove());
+  const parent = foldersCache.find(f => f.id === parentId);
+  if (!parent) return;
+  folderCollapseState[parentId] = true; // open the parent so the input sits under it
+  await renderSidebar();
+  showInlineInput(`.sidebar-folder[data-drop-folder="${parentId}"]`, 'Subfolder name...', async (name) => {
+    const id = await window.api.addFolder(name, parent.type, parentId);
+    folderCollapseState[id] = true;
+    renderSidebar();
+  });
 }
 
 async function renameFolder(folderId) {

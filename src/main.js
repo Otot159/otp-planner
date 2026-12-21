@@ -78,7 +78,7 @@ ipcMain.handle('delete-task-note', (_, noteId) => db.deleteTaskNote(noteId));
 
 // Folders
 ipcMain.handle('get-folders', (_, type) => db.getFolders(type));
-ipcMain.handle('add-folder', (_, name, type) => db.addFolder(name, type));
+ipcMain.handle('add-folder', (_, name, type, parentId) => db.addFolder(name, type, parentId));
 ipcMain.handle('update-folder', (_, folderId, updates) => db.updateFolder(folderId, updates));
 ipcMain.handle('delete-folder', (_, folderId) => db.deleteFolder(folderId));
 
