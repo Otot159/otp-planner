@@ -41,7 +41,7 @@ contextBridge.exposeInMainWorld('api', {
 
   // Folders
   getFolders: (type) => ipcRenderer.invoke('get-folders', type),
-  addFolder: (name, type) => ipcRenderer.invoke('add-folder', name, type),
+  addFolder: (name, type, parentId) => ipcRenderer.invoke('add-folder', name, type, parentId),
   updateFolder: (folderId, updates) => ipcRenderer.invoke('update-folder', folderId, updates),
   deleteFolder: (folderId) => ipcRenderer.invoke('delete-folder', folderId),
 

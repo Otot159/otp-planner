@@ -399,13 +399,13 @@ function getFolders(type = null) {
   return folders.sort((a, b) => a.sort_order - b.sort_order);
 }
 
-function addFolder(name, type) {
-  // type: 'task' or 'note'
+function addFolder(name, type, parentId = null) {
+  // type: 'task' or 'note'; parentId: id of the folder this one sits in (null = top level)
   if (!data.folders) data.folders = [];
-  const siblings = data.folders.filter(f => f.type === type);
+  const siblings = data.folders.filter(f => f.type === type && (f.parent_id || null) === (parentId || null));
   const maxOrder = siblings.length > 0 ? Math.max(...siblings.map(f => f.sort_order)) : -1;
   const id = newId();
-  data.folders.push({ id, name, type, sort_order: maxOrder + 1, collapsed: false });
+  data.folders.push({ id, name, type, parent_id: parentId || null, sort_order: maxOrder + 1, collapsed: false });
   save();
   return id;
 }
@@ -421,9 +421,12 @@ function updateFolder(folderId, updates) {
 }
 
 function deleteFolder(folderId) {
-  // Unassign items from this folder (set folder_id to null)
-  (data.personalTasks || []).forEach(t => { if (t.folder_id === folderId) t.folder_id = null; });
-  (data.taskNotes || []).forEach(n => { if (n.folder_id === folderId) n.folder_id = null; });
+  // Move contents up one level: items and subfolders go to the parent folder (or top level)
+  const folder = (data.folders || []).find(f => f.id === folderId);
+  const parentId = folder ? (folder.parent_id || null) : null;
+  (data.personalTasks || []).forEach(t => { if (t.folder_id === folderId) t.folder_id = parentId; });
+  (data.taskNotes || []).forEach(n => { if (n.folder_id === folderId) n.folder_id = parentId; });
+  (data.folders || []).forEach(f => { if (f.parent_id === folderId) f.parent_id = parentId; });
   data.folders = (data.folders || []).filter(f => f.id !== folderId);
   save();
 }
