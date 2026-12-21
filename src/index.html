@@ -109,7 +109,7 @@
     cursor: pointer; font-weight: 400; position: relative;
   }
   .sidebar-task-item::before {
-    content: ''; position: absolute; left: 22px; top: 50%; width: 5px;
+    content: ''; position: absolute; left: calc(22px + var(--indent, 0px)); top: 50%; width: 5px;
     border-bottom: 1px solid var(--border2);
   }
   .sidebar-task-item:hover { background: rgba(0,0,0,0.03); color: var(--text); }
@@ -1224,7 +1224,7 @@ async function renderSidebar() {
       for (const note of folderItems) {
         const isActive = currentView === 'tasks-edit-'+note.id;
         html += `<div class="sidebar-task-item sidebar-draggable${isActive?' active':''}" draggable="true" data-drag-type="note" data-drag-id="${note.id}"
-          ondragstart="sidebarDragStart(event)" onclick="switchView('tasks-edit-${note.id}')" style="padding-left:${34 + indent}px;">
+          ondragstart="sidebarDragStart(event)" onclick="switchView('tasks-edit-${note.id}')" style="padding-left:${34 + indent}px;--indent:${indent}px;">
           <span style="color:var(--text4);font-size:11px;flex-shrink:0;">⏤</span>
           <span class="task-text">${note.title || 'Untitled'}</span>
           <span class="task-delete" onclick="event.stopPropagation();deleteNote(${note.id})" title="Delete">×</span>
